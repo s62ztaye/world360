@@ -81,6 +81,19 @@ REFERENCE_VALUES: tuple[dict, ...] = (
     {"source": "worldbank", "iso3": "ISR", "code": "NY.GDP.MKTP.CD", "year": 2024, "value": 542284494490.778, "tolerance": 0.0005},
 )
 
+# OECD membership, pinned from the official member list at
+# https://www.oecd.org/en/about/members-partners.html (38 members, read 2026-12-28).
+# It lives in code so a refresh never depends on another pipeline's table; the
+# load cross-checks it against warehouse.oecd_membership when that table exists.
+OECD_VERIFIED_ON = "2026-12-28"
+OECD_SOURCE_URL = "https://www.oecd.org/en/about/members-partners.html"
+OECD_MEMBERS: frozenset[str] = frozenset({
+    "AUS", "AUT", "BEL", "CAN", "CHE", "CHL", "COL", "CRI", "CZE", "DEU",
+    "DNK", "ESP", "EST", "FIN", "FRA", "GBR", "GRC", "HUN", "IRL", "ISL",
+    "ISR", "ITA", "JPN", "KOR", "LTU", "LUX", "LVA", "MEX", "NLD", "NOR",
+    "NZL", "POL", "PRT", "SVK", "SVN", "SWE", "TUR", "USA",
+})
+
 # Minimum expectations used by the validation layer.
 MIN_COUNTRIES_PER_INDICATOR = 120
 MAX_STALENESS_YEARS = 4

@@ -14,7 +14,7 @@ from typing import Any, Iterable
 import psycopg2
 from psycopg2.extras import Json, execute_values
 
-from .config import INDICATORS
+from .config import INDICATORS, OECD_MEMBERS, OECD_SOURCE_URL, OECD_VERIFIED_ON
 
 log = logging.getLogger(__name__)
 SQL_DIR = Path(__file__).resolve().parent.parent / "sql"
@@ -44,6 +44,36 @@ def apply_sql_files(conn, names: Iterable[str]) -> None:
             log.info("applying %s", path.name)
             cur.execute(path.read_text(encoding="utf-8"))
     conn.commit()
+
+
+def check_oecd_against_warehouse(cur, report) -> None:
+    """Cross-check the pinned OECD list against warehouse.oecd_membership.
+
+    That table belongs to another pipeline, so it is used as a second opinion
+    only: if it disagrees, the run still loads and the difference is reported.
+    """
+    from .validate import PASS, WARN, CheckResult
+
+    cur.execute("select to_regclass('warehouse.oecd_membership') is not null")
+    if not cur.fetchone()[0]:
+        report.add(CheckResult("oecd_list_matches_published", "reconciliation",
+                               WARN, "warehouse.oecd_membership is not present; pinned list used alone",
+                               blocking=False))
+        return
+    cur.execute("select country_code from warehouse.oecd_membership where is_member")
+    theirs = {row[0] for row in cur.fetchall()}
+    ours = set(OECD_MEMBERS)
+    only_ours = sorted(ours - theirs)
+    only_theirs = sorted(theirs - ours)
+    ok = not only_ours and not only_theirs
+    report.add(CheckResult(
+        "oecd_list_matches_published", "reconciliation", PASS if ok else WARN,
+        (f"{len(ours)} OECD members, identical to warehouse.oecd_membership"
+         if ok else f"differs from warehouse.oecd_membership: only in pinned list {only_ours}, "
+                    f"only in warehouse {only_theirs}"),
+        blocking=False, metric=len(ours),
+        rows=[{"only_in_pinned": c} for c in only_ours] + [{"only_in_warehouse": c} for c in only_theirs],
+    ))
 
 
 def start_run(conn, started_at) -> int:
@@ -110,6 +140,21 @@ def load(conn, run_id: int, countries: list[dict], facts: list[tuple],
         cur.execute("truncate world360.observation")
         cur.execute("""insert into world360.observation (iso3, indicator_code, year, value, source, run_id)
                        select iso3, indicator_code, year, value, source, run_id from _obs""")
+
+        # OECD flag: pinned list in code, written next to the country dimension
+        execute_values(
+            cur,
+            """insert into world360.oecd_membership (iso3, country_name, is_oecd, verified_on, source)
+               values %s
+               on conflict (iso3) do update set
+                   country_name = excluded.country_name, is_oecd = excluded.is_oecd,
+                   verified_on = excluded.verified_on, source = excluded.source""",
+            [(c["iso3"], c["country_name"],
+              "OECD" if c["iso3"] in OECD_MEMBERS else "Non-OECD",
+              OECD_VERIFIED_ON, OECD_SOURCE_URL) for c in countries],
+            page_size=500,
+        )
+        check_oecd_against_warehouse(cur, report)
 
         execute_values(
             cur,

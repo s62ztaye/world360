@@ -1,5 +1,5 @@
 -- Serving views. These are what Looker Studio, KNIME and the README describe.
-create or replace view world360.v_country_year as
+create or replace view world360.v_country_base as
 select c.iso3,
        c.country_name,
        c.region,
@@ -33,7 +33,28 @@ join world360.observation o on o.iso3 = c.iso3
 where not c.is_aggregate
 group by c.iso3, c.country_name, c.region, c.income_level, o.year;
 
-comment on view world360.v_country_year is 'Wide country-year panel, actual years only, one column per measure.';
+comment on view world360.v_country_base is 'Wide country-year panel, actual years only, one column per measure (no derived columns).';
+
+-- v_country_year adds the membership flag and the derived measures. New
+-- columns are appended at the end so existing consumers keep their column
+-- order and names.
+create or replace view world360.v_country_year as
+with base as (
+    select * from world360.v_country_base
+)
+select b.*,
+       coalesce(m.is_oecd, 'Non-OECD')                                            as is_oecd,
+       round((((b.gdp_pc / nullif(prev.gdp_pc, 0)) - 1) * 100)::numeric, 2)::double precision as gdp_pc_growth,
+       round((((b.gdp_bn / nullif(prev5.gdp_bn, 0)) - 1) * 100)::numeric, 2)::double precision as gdp_5y_change_pct,
+       rank() over (partition by b.year order by b.gdp_bn desc nulls last)        as gdp_rank_world,
+       rank() over (partition by b.year order by b.gdp_pc desc nulls last)        as gdp_pc_rank_world
+from base b
+left join world360.oecd_membership m on m.iso3 = b.iso3
+left join base prev  on prev.iso3 = b.iso3 and prev.year = b.year - 1
+left join base prev5 on prev5.iso3 = b.iso3 and prev5.year = b.year - 5;
+
+comment on view world360.v_country_year is 'Wide country-year panel plus is_oecd, year-over-year GDP per capita growth, five-year GDP change and world ranks.';
+
 
 -- Drop-in replacement for public.world360_panel: identical column names and
 -- order, so Looker and KNIME keep working if the panel is repointed here.

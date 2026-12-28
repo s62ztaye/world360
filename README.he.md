@@ -41,12 +41,13 @@
 | `world360.etl_run` | טבלה | שורה לכל ריצה | גדל כל שבוע |
 | `world360.data_quality_check` | טבלה | שורה לכל בדיקה בכל ריצה | 12 לריצה |
 | `world360.source_snapshot` | טבלה | מקור לכל מדד בכל ריצה | 24 לריצה |
+| `world360.oecd_membership` | טבלה | שורה לכל מדינה: `is_oecd` = OECD או Non-OECD | 296 |
 
 ה-views לשירות:
 
 | View | מה מקבלים |
 | --- | --- |
-| `world360.v_country_year` | פאנל רחב, עמודה לכל מדד, שנים בפועל בלבד |
+| `world360.v_country_year` | פאנל רחב, עמודה לכל מדד, שנים בפועל בלבד, ובנוסף `is_oecd`, `gdp_pc_growth`, `gdp_5y_change_pct`, `gdp_rank_world`, `gdp_pc_rank_world` |
 | `world360.v_latest` | שורה לכל מדינה בשנת הייחוס (כרגע 2024) |
 | `world360.v_latest_year` | שנת הייחוס עצמה, לסינון בדשבורד |
 | `world360.v_year_completeness` | כמה שלמה כל שנה: מספר מדינות ומספר מדדים בממוצע |
@@ -71,6 +72,7 @@
 | `value_ranges` | סבירות | כן | ערכים בלתי אפשריים, למשל אחוז מעל 100 |
 | `official_tripwires` | הצלבה | לא | סטייה של המספרים שלנו מחמישה ערכים נעוצים של הבנק העולמי |
 | `worldbank_vs_who` | הצלבה | לא | שני המפרסמים חולקים על אותה מדינה-שנה |
+| `oecd_list_matches_published` | הצלבה | לא | רשימת 38 המדינות ב-OECD נעוצה בקוד ומושווית ל-`warehouse.oecd_membership` |
 | `indicator_freshness`, `panel_newest_year` | עדכניות | לא | מפרסם שהפסיק לפרסם |
 
 ### מה ההצלבה מצאה בפועל

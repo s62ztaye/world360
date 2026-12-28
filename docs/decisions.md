@@ -44,4 +44,5 @@ The dev branch holds about 946 MiB of a 1 GiB cap. `world360` uses 23 MB: 158,50
 
 | Date | Change |
 | --- | --- |
+| 2026-12-28 | Added `is_oecd` (pinned 38-country list, cross-checked against `warehouse.oecd_membership`) plus `gdp_pc_growth`, `gdp_5y_change_pct`, `gdp_rank_world`, `gdp_pc_rank_world`, all appended to `v_country_year` and `v_latest` so existing columns keep their positions. |
 | 2026-12-28 | Pipeline, schema, eight views, 12 validation checks, weekly workflow, ERD, English and Hebrew documentation. `knime/` folder created and the workflow moved into it. |

@@ -70,6 +70,15 @@ create table if not exists world360.data_quality_check (
 );
 comment on table world360.data_quality_check is 'Validation results per run; the dashboard reads the newest run to show data health.';
 
+create table if not exists world360.oecd_membership (
+    iso3          text primary key references world360.country (iso3),
+    country_name  text,
+    is_oecd       text not null check (is_oecd in ('OECD', 'Non-OECD')),
+    verified_on   date not null,
+    source        text not null
+);
+comment on table world360.oecd_membership is 'OECD flag per country, pinned from the official member list and cross-checked against warehouse.oecd_membership on every run.';
+
 create table if not exists world360.source_snapshot (
     source          text not null,
     dataset         text not null,

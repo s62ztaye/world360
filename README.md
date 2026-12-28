@@ -41,12 +41,13 @@ Everything the pipeline owns lives in one schema, `world360`. It never writes ou
 | `world360.etl_run` | table | one row per pipeline run | grows weekly |
 | `world360.data_quality_check` | table | one row per check per run | 12 per run |
 | `world360.source_snapshot` | table | provenance per indicator per run | 24 per run |
+| `world360.oecd_membership` | table | one row per country: `is_oecd` = OECD or Non-OECD | 296 |
 
 Serving views:
 
 | View | What it gives you |
 | --- | --- |
-| `world360.v_country_year` | wide panel, one column per measure, actual years only |
+| `world360.v_country_year` | wide panel, one column per measure, actual years only, plus `is_oecd`, `gdp_pc_growth`, `gdp_5y_change_pct`, `gdp_rank_world`, `gdp_pc_rank_world` |
 | `world360.v_latest` | one row per country for the reference year (currently 2024) |
 | `world360.v_latest_year` | the reference year itself, for dashboard filters |
 | `world360.v_year_completeness` | how complete each year is, country and measure counts |
@@ -55,6 +56,7 @@ Serving views:
 | `world360.v_data_quality` | the checks of the newest run, ready for a data-health tile |
 | `world360.v_etl_runs` | run history with durations and pass/warn/fail counts |
 | `world360.v_panel` | drop-in replacement for `public.world360_panel`: same 18 columns, clean data |
+| `world360.v_country_base` | the wide panel without the derived columns, for anything that needs the raw measures |
 
 The full catalog, including the older `warehouse`, `atlas` and `world_bank` schemas that were already in the database, is in [docs/erd-inventory.png](docs/erd-inventory.png). The field-by-field reference is in [docs/data-dictionary.md](docs/data-dictionary.md).
 
@@ -71,6 +73,7 @@ The pipeline refuses to write when a blocking check fails. Warnings are recorded
 | `value_ranges` | plausibility | yes | impossible values, for example a percentage above 100 |
 | `official_tripwires` | reconciliation | no | our numbers drifting from five pinned World Bank values |
 | `worldbank_vs_who` | reconciliation | no | the two publishers disagreeing about the same country-year |
+| `oecd_list_matches_published` | reconciliation | no | the pinned 38-country OECD list drifting from `warehouse.oecd_membership` |
 | `indicator_freshness`, `panel_newest_year` | freshness | no | a publisher that stopped publishing |
 
 ### What reconciliation actually found
