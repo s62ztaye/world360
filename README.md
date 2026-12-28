@@ -144,11 +144,11 @@ Useful flags: `--cache-dir` reuses previously fetched payloads (handy offline), 
 
 ## The KNIME workflow
 
-`knime/world360-knime.knwf` reads `public.world360_panel` read-only and draws three charts and two tables. Import it with `File > Import KNIME Workflow`. The Hebrew walkthrough, including where to get the password, is in [knime/README.he.md](knime/README.he.md).
+`knime/world360-knime.knwf` reads `world360.v_panel` (all actual years) and `world360.v_latest` (the reference year) read-only, and draws three charts and two tables. Import it with `File > Import KNIME Workflow`. The Hebrew walkthrough, including where to get the password, is in [knime/README.he.md](knime/README.he.md).
 
 ## Known limitations
 
-- `public.world360_panel` still mixes actuals with IMF WEO projections to 2031, which is why `gdp_bn` is empty there for 2026-2031 while `weo_growth` is populated. `world360.v_panel` is the clean replacement: same 18 columns, actual years only. Repointing the public view is a one-line change, deliberately left to an explicit decision because a Looker dashboard reads it.
+- `public.world360_panel` is legacy: it still mixes actuals with IMF WEO projections to 2031, which is why `gdp_bn` is empty there for 2026-2031 while `weo_growth` is populated. Nothing new reads it - KNIME moved to `world360.v_panel` and `world360.v_latest`, and the Looker dashboard reads `world360.v_country_year`. Repointing the public view at `world360.v_panel` is a one-line change, left to an explicit decision so an existing report does not break mid-build.
 - The dev branch has about 78 MiB of storage headroom on the free plan. The `world360` schema uses 23 MB, so a refresh fits, but anything much larger needs the plan reviewed first.
 - Coverage is uneven by design: 24 measures is deep enough for a dashboard and light enough to stay fast. `world360.v_coverage` shows exactly which country-year is thin before anyone charts it.
 
