@@ -9,7 +9,7 @@ import requests
 
 log = logging.getLogger(__name__)
 
-USER_AGENT = "world360-etl/1.0 (+https://github.com/s62ztaye/world360-knime)"
+USER_AGENT = "world360-etl/1.0 (+https://github.com/s62ztaye/world360)"
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
 
