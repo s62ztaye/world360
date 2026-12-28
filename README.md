@@ -52,11 +52,25 @@ The report filters by country and by OECD membership, sorts any measure high to 
 | --- | --- |
 | `etl/` | the pipeline: source clients, transform, validation, load, CLI |
 | `etl/config.py` | the indicator catalogue, the year window, the pinned OECD list and reference values |
-| `sql/` | `001_world360_schema.sql` and `002_world360_views.sql`, idempotent, applied on every run |
+| `sql/` | every query in the project, see the table below |
+| `tools/` | `build_data_dictionary.py`, which regenerates the dictionary from the live catalog |
 | `tests/` | unit tests for transform and validation, no network and no database |
 | `knime/` | the KNIME workflow and its Hebrew walkthrough |
 | `docs/` | architecture and ERD images, data dictionary, decisions, screenshot slots |
 | `.github/workflows/` | the scheduled refresh |
+
+### The queries
+
+| File | What it holds |
+| --- | --- |
+| `sql/001_world360_schema.sql` | tables, keys and comments. Idempotent, applied on every run |
+| `sql/002_world360_views.sql` | the nine serving views, including the derived measures |
+| `sql/010_extracts.sql` | every extract the pipeline performs, with the exact endpoint that was called and the stored equivalent |
+| `sql/020_consumer_queries.sql` | what Looker Studio and KNIME actually run, query by query |
+| `sql/030_analysis_queries.sql` | twelve ready-made analyses: rankings, OECD split, growth leaders, access gaps, emissions, region trends, data health |
+| `sql/040_quality_queries.sql` | the SQL behind the validation layer, so anyone can run the checks by hand |
+
+All of them are read-only and were run against the live branch on 2026-12-28.
 
 ## Data model
 
@@ -80,7 +94,7 @@ Nine serving views sit on top. The ones that matter most:
 | `world360.v_data_quality` | the newest run's 13 checks, ready for a data-health tile |
 | `world360.v_panel` | 18-column drop-in replacement for the legacy `public.world360_panel` |
 
-Field by field detail is in [docs/data-dictionary.md](docs/data-dictionary.md). The whole branch, including the older `warehouse` and `atlas` schemas, is in [docs/erd-inventory.png](docs/erd-inventory.png).
+Field by field detail is in [docs/data-dictionary.md](docs/data-dictionary.md): every schema, table, view and column, with type, unit, meaning in English and Hebrew, source and keys. The whole branch, including the older `warehouse` and `atlas` schemas, is in [docs/erd-inventory.png](docs/erd-inventory.png).
 
 ## Data sources
 
