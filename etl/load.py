@@ -104,7 +104,10 @@ def load(conn, run_id: int, countries: list[dict], facts: list[tuple],
              for iso3, code, year, value in facts],
             page_size=5000,
         )
-        cur.execute("delete from world360.observation")
+        # TRUNCATE rather than DELETE: the table is fully rewritten every run,
+        # so this hands the old file back to storage instead of leaving dead
+        # tuples that a free Neon branch cannot afford.
+        cur.execute("truncate world360.observation")
         cur.execute("""insert into world360.observation (iso3, indicator_code, year, value, source, run_id)
                        select iso3, indicator_code, year, value, source, run_id from _obs""")
 
