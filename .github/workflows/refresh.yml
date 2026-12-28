@@ -1,0 +1,88 @@
+name: Refresh World360 warehouse
+
+# Weekly refresh of the Neon warehouse from the official publishers, plus a
+# manual trigger so anyone can prove the pipeline still works end to end.
+on:
+  schedule:
+    # Mondays 04:10 UTC = 06:10 Israel time. World Bank and WHO publish during
+    # the week, so a Monday run picks up everything from the previous week.
+    - cron: "10 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Fetch and validate only, do not write to Neon"
+        type: boolean
+        default: false
+
+concurrency:
+  group: world360-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    name: Fetch, validate, load
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - name: Run the unit tests
+        run: python -m pytest -q
+
+      - name: Refresh the warehouse
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m etl.run --dry-run --report run-report.json
+          else
+            python -m etl.run --report run-report.json
+          fi
+
+      - name: Publish the run summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          p = pathlib.Path("run-report.json")
+          if not p.exists():
+              print("## World360 refresh\n\nNo run report was produced.\n")
+              raise SystemExit(0)
+          r = json.loads(p.read_text())
+          print("## World360 refresh\n")
+          print(f"- started: {r['started_at']}")
+          print(f"- year window: {r['year_window'][0]}-{r['year_window'][1]}")
+          print(f"- countries: {r['countries']}")
+          print(f"- observations: {r['facts']}")
+          print(f"- country-year rows: {r['wide_rows']}")
+          if "loaded" in r:
+              print(f"- loaded rows: {r['loaded']['rows_loaded']} (run_id {r.get('run_id')})")
+          print("\n### Validation\n")
+          print("| check | family | status | detail |")
+          print("| --- | --- | --- | --- |")
+          for c in r["validation"]:
+              print(f"| {c['name']} | {c['family']} | {c['status']} | {c['detail']} |")
+          PY
+
+      - name: Keep the run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: world360-run-report
+          path: run-report.json
+          if-no-files-found: warn
