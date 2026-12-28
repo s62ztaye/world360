@@ -6,7 +6,11 @@ A country-statistics warehouse that refreshes itself. A Python pipeline pulls 24
 
 **Hebrew version:** [README.he.md](README.he.md)
 
-![Core data model](docs/erd-core.png)
+![Architecture and data flow](docs/architecture.png)
+
+The same picture in words: two official publishers feed a Python ETL, a scheduled GitHub Action runs that ETL with one repository secret, the ETL writes one schema on a Neon branch, and Looker Studio and KNIME read views from that schema. Every host, object name and secret location is on the diagram; no secret value is.
+
+![Entity relationship diagram](docs/erd-core.png)
 
 ## What it does
 
